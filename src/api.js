@@ -11,18 +11,19 @@ async function raw(path, opts) {
   return res
 }
 
-async function credential(path, username, password) {
+async function credential(path, username, password, bootstrapKey = '') {
   const res = await raw(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, bootstrap_key: bootstrapKey }),
   })
   const data = await res.json()
   if (!res.ok) throw new Error(data.error || 'Failed')
   setSession(data.token)
 }
 
-export const register = (username, password) => credential('/api/auth/register', username, password)
+export const register = (username, password, bootstrapKey) =>
+  credential('/api/auth/register', username, password, bootstrapKey)
 export const login = (username, password) => credential('/api/auth/login', username, password)
 
 export async function logout() {
@@ -89,6 +90,16 @@ export const createToken = (name) =>
     body: JSON.stringify({ name }),
   })
 export const revokeToken = (id) => call('/api/tokens/' + id, { method: 'DELETE' })
+export const getOAuthClients = () => call('/api/oauth/clients')
+export const revokeOAuthClient = (clientId) =>
+  call('/api/oauth/clients/' + encodeURIComponent(clientId), { method: 'DELETE' })
+export const getOAuthRequest = (requestId) => call('/api/oauth/requests/' + encodeURIComponent(requestId))
+export const decideOAuthRequest = (requestId, approved) =>
+  call('/api/oauth/requests/' + encodeURIComponent(requestId) + '/decision', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approved }),
+  })
 
 // Not routed through call(): a wrong old password is a 401 that means
 // "you got the password wrong", not "your session expired" — it must not
