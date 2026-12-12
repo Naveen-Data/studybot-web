@@ -6,6 +6,7 @@ import Notes from './Notes.jsx'
 import Tokens from './Tokens.jsx'
 import Pomodoro from './Pomodoro.jsx'
 import Login from './Login.jsx'
+import OAuthConsent from './OAuthConsent.jsx'
 import { isLoggedIn, logout } from './api'
 import { format, usePomodoro } from './pomodoro'
 
@@ -15,7 +16,7 @@ const TABS = [
   ['stats', 'Stats'],
   ['notes', 'Notes'],
   ['focus', 'Focus'],
-  ['tokens', 'Tokens'],
+  ['tokens', 'MCP Access'],
 ]
 const TITLES = Object.fromEntries(TABS)
 
@@ -30,6 +31,7 @@ export default function App() {
   const pomo = usePomodoro()
 
   if (!authed) return <Login onSuccess={() => setAuthed(true)} />
+  if (window.location.pathname === '/oauth/consent') return <OAuthConsent />
 
   function go(t) {
     setTab(t)

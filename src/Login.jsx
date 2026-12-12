@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { login, register } from './api'
 
 export default function Login({ onSuccess }) {
-  // Registration is always open — there's no single-account gate anymore,
-  // so both modes are just a toggle, not something the server decides for us.
+  // The server accepts the one-time owner registration, then requires login.
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [bootstrapKey, setBootstrapKey] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -20,7 +20,7 @@ export default function Login({ onSuccess }) {
     setError('')
     setBusy(true)
     try {
-      await (mode === 'register' ? register(username, password) : login(username, password))
+      await (mode === 'register' ? register(username, password, bootstrapKey) : login(username, password))
       onSuccess()
     } catch (err) {
       setError(err.message)
@@ -48,12 +48,21 @@ export default function Login({ onSuccess }) {
           onChange={(e) => setPassword(e.target.value)}
         />
         {mode === 'register' && (
-          <input
-            placeholder="Confirm password"
-            type="password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-          />
+          <>
+            <input
+              placeholder="Owner setup key"
+              type="password"
+              value={bootstrapKey}
+              onChange={(e) => setBootstrapKey(e.target.value)}
+            />
+            <input
+              placeholder="Confirm password"
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+            <div className="notes">The owner setup key is configured by the server and can only be used once.</div>
+          </>
         )}
         {error && <div className="notes" style={{ color: '#e05555' }}>{error}</div>}
         <button className="wide" type="submit" disabled={busy}>
