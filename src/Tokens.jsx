@@ -66,8 +66,11 @@ export default function Tokens() {
           {clients.length === 0 ? <div className="empty">No approved OAuth apps yet.</div> : clients.map((client) => (
             <div className="row" key={client.client_id}>
               <div className="qq">{client.client_name}</div>
-              <div className="aa" style={{ display: 'block' }}>Approved {client.created_at.slice(0, 10)}</div>
-              <button style={{ marginTop: 8, fontSize: 12, padding: '6px 10px', minHeight: 'auto' }} onClick={() => handleDisconnect(client.client_id)}>Disconnect</button>
+              <div className="aa" style={{ display: 'block' }}>
+                {client.revoked_at ? `Revoked ${client.revoked_at.slice(0, 10)}` : `Approved ${client.created_at.slice(0, 10)}`}
+                {client.expires_at ? ` · access expires ${client.expires_at.slice(0, 10)}` : ''}
+              </div>
+              {!client.revoked_at && <button style={{ marginTop: 8, fontSize: 12, padding: '6px 10px', minHeight: 'auto' }} onClick={() => handleDisconnect(client.client_id)}>Disconnect</button>}
             </div>
           ))}
         </>
