@@ -94,11 +94,11 @@ export const getOAuthClients = () => call('/api/oauth/clients')
 export const revokeOAuthClient = (clientId) =>
   call('/api/oauth/clients/' + encodeURIComponent(clientId), { method: 'DELETE' })
 export const getOAuthRequest = (requestId) => call('/api/oauth/requests/' + encodeURIComponent(requestId))
-export const decideOAuthRequest = (requestId, approved) =>
+export const decideOAuthRequest = (requestId, approved, accessLifetimeDays = 7) =>
   call('/api/oauth/requests/' + encodeURIComponent(requestId) + '/decision', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ approved }),
+    body: JSON.stringify({ approved, access_lifetime_days: accessLifetimeDays }),
   })
 
 // Not routed through call(): a wrong old password is a 401 that means
