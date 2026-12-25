@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { cardImages, removeCardImage, updateCardImage, uploadCardImage } from './api'
+import { cardImages, removeCardImage, uploadCardImage } from './api'
 
 const acceptedImages = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const maxImageBytes = 5 * 1024 * 1024
@@ -76,12 +76,5 @@ export default function useCardImages({ card, onImagesChange, onBusyChange, savi
     })
   }
 
-  function update(image, side, description) {
-    return perform(async () => {
-      onImagesChange(await updateCardImage(card.id, image.id, side, description))
-      setStatus('Image details saved.')
-    })
-  }
-
-  return { images: cardImages(card), error, status, add, remove, update }
+  return { images: cardImages(card), error, status, add, remove }
 }

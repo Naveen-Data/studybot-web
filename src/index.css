@@ -332,9 +332,6 @@ nav.open { visibility: visible; }
   min-block-size: 36px; inline-size: 36px; font-size: 22px;
   border-color: var(--control-border); color: var(--danger);
 }
-.rich-image-settings summary { color: var(--accent); cursor: pointer; font-size: 14px; }
-.image-details-form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
-.image-details-form button { justify-self: start; }
 .card-markdown { white-space: normal; font-weight: 400; font-size: 16px; }
 .card-markdown > :first-child { margin-top: 0; }
 .card-markdown > :last-child { margin-bottom: 0; }
