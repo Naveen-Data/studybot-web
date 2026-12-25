@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getDue, answer, cardImages } from './api'
 import TopicPicker from './TopicPicker.jsx'
-import CardImage from './CardImage.jsx'
+import CardText from './CardText.jsx'
 import PageState from './PageState.jsx'
 import useResource from './useResource.js'
 
@@ -80,10 +80,8 @@ function ReviewQueue({ initial, setCount, topic }) {
   return (
     <>
       <article className="card">
-        <div className="q">{card.front}</div>
-        {images.filter((image) => image.placement === 'question').map((image) => <CardImage key={image.id || image.url} image={image} />)}
-        {shown && <div className="a">{card.back}</div>}
-        {shown && images.filter((image) => image.placement === 'answer').map((image) => <CardImage key={image.id || image.url} image={image} />)}
+        <CardText text={card.front} className="q" images={images.filter((image) => image.placement === 'question')} />
+        {shown && <CardText text={card.back} className="a" images={images.filter((image) => image.placement === 'answer')} />}
         {shown && card.notes && <div className="notes">{card.notes}</div>}
         {card.tags && <div className="tags">{card.tags}</div>}
       </article>

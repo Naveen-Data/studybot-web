@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react'
-import ImageEditor from './ImageEditor.jsx'
+import RichCardField from './RichCardField.jsx'
+import useCardImages from './useCardImages.js'
 
 export default function CardEditor({ card, draft, onDraftChange, onSave, onCancel, onImagesChange,
   saving, mediaBusy, onMediaBusyChange, error, focusImages }) {
   const heading = useRef(null)
-  const pasteTarget = useRef(null)
+  const media = useCardImages({ card, onImagesChange, onBusyChange: onMediaBusyChange, saving })
   useEffect(() => {
-    const target = focusImages ? pasteTarget.current : heading.current
-    target?.focus()
+    if (!focusImages) heading.current?.focus()
   }, [focusImages])
 
   function field(name) {
     return {
       value: draft[name],
-      onChange: (event) => onDraftChange({ ...draft, [name]: event.target.value }),
+      onChange: (event) => onDraftChange((current) => ({ ...current, [name]: event.target.value })),
     }
   }
 
@@ -28,12 +28,13 @@ export default function CardEditor({ card, draft, onDraftChange, onSave, onCance
 
       <section className="editor-section" aria-labelledby="content-title">
         <h2 id="content-title">Card content</h2>
-        <label className="editor-field">Question
-          <textarea rows={3} {...field('question')} />
-        </label>
-        <label className="editor-field">Answer
-          <textarea rows={5} {...field('answer')} />
-        </label>
+        <p className="editor-hint">Paste an image or choose Add image in either box. Image uploads and removals save immediately.</p>
+        <RichCardField title="Question" side="question" value={draft.question} media={media}
+          disabled={saving || mediaBusy} onChange={(question) => onDraftChange((current) => ({ ...current, question }))} />
+        <RichCardField title="Answer" side="answer" value={draft.answer} media={media} autoFocus={focusImages}
+          disabled={saving || mediaBusy} onChange={(answer) => onDraftChange((current) => ({ ...current, answer }))} />
+        <p className="editor-hint image-upload-status" role="status">{media.status}</p>
+        {media.error && <p role="alert" className="editor-error">{media.error}</p>}
       </section>
 
       <section className="editor-section" aria-labelledby="details-title">
@@ -48,8 +49,6 @@ export default function CardEditor({ card, draft, onDraftChange, onSave, onCance
           </label>
         </div>
       </section>
-
-      <ImageEditor card={card} onChange={onImagesChange} onBusyChange={onMediaBusyChange} disabled={saving} pasteTarget={pasteTarget} showUpload={focusImages} />
 
       {error && <p id="card-edit-error" role="alert" className="editor-error">{error}</p>}
       <div className="editor-actions">

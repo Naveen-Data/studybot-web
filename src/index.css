@@ -111,38 +111,17 @@ main:has(.card-editor) { max-width: 860px; padding-bottom: 32px; }
 }
 .editor-field textarea { resize: vertical; }
 .editor-field small { font-size: 12px; color: var(--dim); font-weight: 400; }
-.editor-field :focus-visible, .editor-actions button:focus-visible, .upload-details summary:focus-visible {
+.editor-field :focus-visible, .editor-actions button:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .editor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .editor-fields .editor-field + .editor-field { margin-top: 0; }
-.image-editor { margin: 0; }
-.image-editor h2 { margin-bottom: 4px; }
-.image-count { color: var(--dim); font-size: 13px; font-weight: 400; }
-.image-editor .image-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px;
-}
-.image-tile { min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
-.image-preview {
-  block-size: 140px;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 9px 9px 0 0;
-}
-.image-preview .card-image { max-block-size: 123px; }
-.image-details { padding: 12px; }
-.image-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.image-actions button { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 8px; }
-.upload-details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-.upload-details summary { color: var(--accent); cursor: pointer; font-size: 15px; font-weight: 600; }
-.upload-fields { margin-top: 14px; }
 .editor-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .editor-actions .wide { width: auto; min-width: 120px; }
 .editor-error { color: #e05555; margin: 8px 0; font-size: 14px; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 560px) {
-  .editor-fields, .image-editor .image-grid { grid-template-columns: 1fr; }
+  .editor-fields { grid-template-columns: 1fr; }
 }
 
 :root {
@@ -299,11 +278,6 @@ nav.open { visibility: visible; }
 .grant-group > h2 { font-size: 17px; margin-block: 0 var(--space-2); }
 .grant-group .row h3 { font-size: 17px; margin: 0 0 var(--space-2); }
 
-.image-paste-target {
-  display: grid; gap: var(--space-1); margin-top: var(--space-4); padding: var(--space-3);
-  border: 1px dashed var(--control-border); border-radius: var(--radius-control);
-}
-.image-paste-target small { color: var(--dim); font-size: 14px; }
 .image-upload-status:not(:empty) { margin-top: var(--space-2); }
 
 .app-header {
@@ -322,3 +296,45 @@ nav.open { visibility: visible; }
   padding: var(--space-1) var(--space-2);
   font-size: 13px;
 }
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.rich-card-field {
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  min-width: 0;
+  margin-top: var(--space-4);
+  overflow: clip;
+}
+.editor-section .rich-card-field h3 { margin: var(--space-2) var(--space-3); font-size: 15px; }
+.rich-card-tools { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2); background: var(--card); }
+.rich-card-tools button[aria-pressed="true"] { color: var(--primary-fg); background: var(--primary); }
+.rich-card-editor { border-top: 1px solid var(--line); background: var(--bg); }
+.rich-card-editor .tiptap {
+  min-block-size: 110px; padding: var(--space-3); overflow-wrap: anywhere;
+}
+.rich-card-editor .tiptap:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.rich-card-editor .tiptap > :first-child { margin-top: 0; }
+.rich-card-editor .tiptap > :last-child { margin-bottom: 0; }
+.rich-card-editor pre { overflow: auto; }
+.rich-card-image { position: relative; padding-block-end: var(--space-2); }
+.rich-card-image .card-image-frame { margin-block-end: var(--space-1); }
+.rich-image-remove {
+  position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2);
+  min-block-size: 36px; inline-size: 36px; font-size: 22px;
+  border-color: var(--control-border); color: var(--danger);
+}
+.rich-image-settings summary { color: var(--accent); cursor: pointer; font-size: 14px; }
+.image-details-form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.image-details-form button { justify-self: start; }
+.card-markdown { white-space: normal; font-weight: 400; font-size: 16px; }
+.card-markdown > :first-child { margin-top: 0; }
+.card-markdown > :last-child { margin-bottom: 0; }

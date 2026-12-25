@@ -22,6 +22,7 @@ export default function ThemeToggle() {
   const systemTheme = useSyncExternalStore(subscribeToSystemTheme, () => lightPreference.matches ? 'light' : 'dark')
   const theme = preference ?? systemTheme
   const nextTheme = theme === 'light' ? 'dark' : 'light'
+  const label = `Switch to ${nextTheme} mode`
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -34,9 +35,9 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="btn-secondary app-header-button"
-      aria-label={`Switch to ${nextTheme} mode`} onClick={toggleTheme}>
-      {nextTheme === 'light' ? 'Light mode' : 'Dark mode'}
+    <button type="button" className="btn-secondary app-header-button theme-toggle"
+      aria-label={label} title={label} onClick={toggleTheme}>
+      <span aria-hidden="true">{nextTheme === 'light' ? '☀︎' : '☾'}</span>
     </button>
   )
 }
