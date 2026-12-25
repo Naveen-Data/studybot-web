@@ -68,3 +68,13 @@ textarea { resize: vertical; }
 a { color: var(--accent); }
 .kbd { color: var(--dim); font-size: 12px; text-align: center; margin-top: 14px; }
 @media (hover: none) { .kbd { display: none; } }
+
+.card-image {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  margin: 12px auto;
+  border-radius: 8px;
+}
+.image-label { display: block; margin-top: 12px; font-size: 14px; }
