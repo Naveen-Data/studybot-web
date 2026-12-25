@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Review from './Review.jsx'
 import Browse from './Browse.jsx'
 import Stats from './Stats.jsx'
@@ -25,6 +25,34 @@ export default function App() {
   const [tab, setTab] = useState('review')
   const [count, setCount] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
+  const menu = useRef(null)
+  const nav = useRef(null)
+
+  useEffect(() => {
+    if (!panelOpen) return
+    nav.current?.querySelector('[aria-current="page"]')?.focus()
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        setPanelOpen(false)
+        menu.current?.focus()
+      }
+      if (event.key === 'Tab') {
+        const destinations = nav.current.querySelectorAll('button')
+        const first = destinations[0]
+        const last = destinations[destinations.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [panelOpen])
+
   // Called unconditionally (before the auth early-return) so the timer keeps
   // running across tab switches — it's a sibling of every tab, not owned by
   // the Focus tab alone, which would kill it on unmount every time you left.
@@ -33,16 +61,22 @@ export default function App() {
   if (!authed) return <Login onSuccess={() => setAuthed(true)} />
   if (window.location.pathname === '/oauth/consent') return <OAuthConsent />
 
+  function closePanel() {
+    setPanelOpen(false)
+    menu.current?.focus()
+  }
+
   function go(t) {
     setTab(t)
-    setPanelOpen(false)
+    if (panelOpen) closePanel()
   }
 
   return (
     <>
       <header>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button className="icon-btn" aria-label="Menu" onClick={() => setPanelOpen((v) => !v)}>
+          <button ref={menu} className="icon-btn" aria-label="Menu" aria-expanded={panelOpen}
+            aria-controls="studybot-navigation" onClick={() => panelOpen ? closePanel() : setPanelOpen(true)}>
             ☰
           </button>
           <b>{TITLES[tab]}</b>
@@ -72,7 +106,7 @@ export default function App() {
           </button>
         </span>
       </header>
-      <main>
+      <main inert={panelOpen}>
         {tab === 'review' && <Review setCount={setCount} />}
         {tab === 'browse' && <Browse />}
         {tab === 'stats' && <Stats />}
@@ -81,10 +115,10 @@ export default function App() {
         {tab === 'tokens' && <Tokens />}
       </main>
 
-      {panelOpen && <div className="panel-backdrop" onClick={() => setPanelOpen(false)} />}
-      <nav className={panelOpen ? 'open' : ''}>
+      {panelOpen && <div className="panel-backdrop" aria-hidden="true" onClick={closePanel} />}
+      <nav ref={nav} id="studybot-navigation" aria-label="StudyBot" inert={!panelOpen} className={panelOpen ? 'open' : ''}>
         {TABS.map(([id, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>
+          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
             {label}
           </button>
         ))}
