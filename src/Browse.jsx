@@ -16,6 +16,7 @@ export default function Browse() {
   const [legacyLimit, setLegacyLimit] = useState(false)
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(null)
+  const [focusImages, setFocusImages] = useState(false)
   const [draft, setDraft] = useState({})
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
@@ -83,7 +84,8 @@ export default function Browse() {
     setRevision((current) => current + 1)
   }
 
-  function startEdit(card) {
+  function startEdit(card, images = false) {
+    setFocusImages(images)
     setEditing(card)
     setError('')
     setDraft({ question: card.question, answer: card.answer ?? '', tags: card.tags || '', topic: card.topic || '' })
@@ -126,7 +128,7 @@ export default function Browse() {
   if (editing) return (
     <CardEditor card={editing} draft={draft} onDraftChange={setDraft} onSave={save}
       onCancel={closeEditor} saving={busy} mediaBusy={mediaBusy} onMediaBusyChange={setMediaBusy}
-      error={error} onImagesChange={(updated) => {
+      error={error} focusImages={focusImages} onImagesChange={(updated) => {
         setEditing(updated)
         setCards((list) => list.map((card) => card.id === updated.id ? updated : card))
       }} />
@@ -175,6 +177,7 @@ export default function Browse() {
                 {card.tags && <div className="tags">Tags · {card.tags}</div>}
                 <div className="action-row">
                   <button type="button" className="btn-compact" disabled={busy} onClick={() => startEdit(card)}>Edit</button>
+                  <button type="button" className="btn-compact" disabled={busy} onClick={() => startEdit(card, true)}>Add images</button>
                   <button type="button" className="btn-compact btn-danger" disabled={busy} onClick={() => remove(card.id)}>Delete</button>
                 </div>
               </>}

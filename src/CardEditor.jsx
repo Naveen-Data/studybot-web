@@ -2,9 +2,13 @@ import { useEffect, useRef } from 'react'
 import ImageEditor from './ImageEditor.jsx'
 
 export default function CardEditor({ card, draft, onDraftChange, onSave, onCancel, onImagesChange,
-  saving, mediaBusy, onMediaBusyChange, error }) {
+  saving, mediaBusy, onMediaBusyChange, error, focusImages }) {
   const heading = useRef(null)
-  useEffect(() => { heading.current?.focus() }, [])
+  const pasteTarget = useRef(null)
+  useEffect(() => {
+    const target = focusImages ? pasteTarget.current : heading.current
+    target?.focus()
+  }, [focusImages])
 
   function field(name) {
     return {
@@ -45,7 +49,7 @@ export default function CardEditor({ card, draft, onDraftChange, onSave, onCance
         </div>
       </section>
 
-      <ImageEditor card={card} onChange={onImagesChange} onBusyChange={onMediaBusyChange} disabled={saving} />
+      <ImageEditor card={card} onChange={onImagesChange} onBusyChange={onMediaBusyChange} disabled={saving} pasteTarget={pasteTarget} showUpload={focusImages} />
 
       {error && <p id="card-edit-error" role="alert" className="editor-error">{error}</p>}
       <div className="editor-actions">
