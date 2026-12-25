@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { deleteCard, editCard, getCards, uploadCardImage, removeCardImage, updateCardImage } from './api'
+import { deleteCard, editCard, getCards, cardImages } from './api'
+import ImageEditor from './ImageEditor.jsx'
 import CardImage from './CardImage.jsx'
 import TopicPicker from './TopicPicker.jsx'
 
@@ -11,10 +12,6 @@ export default function Browse() {
   const [editing, setEditing] = useState(null) // card id being edited, or null
   const [draft, setDraft] = useState({ question: '', answer: '', tags: '', topic: '' })
   const [error, setError] = useState('')
-  const [imageFile, setImageFile] = useState(null)
-  const [placement, setPlacement] = useState('answer')
-  const [alt, setAlt] = useState('')
-  const [removeImage, setRemoveImage] = useState(false)
   const [saving, setSaving] = useState(false)
   const timer = useRef(null)
   const reqId = useRef(0)
@@ -38,10 +35,6 @@ export default function Browse() {
   function startEdit(c) {
     setEditing(c.id)
     setError('')
-    setImageFile(null)
-    setPlacement(c.image?.placement || 'answer')
-    setAlt(c.image?.alt || '')
-    setRemoveImage(false)
     setDraft({ question: c.question, answer: c.answer, tags: c.tags || '', topic: c.topic || '' })
   }
 
@@ -50,14 +43,6 @@ export default function Browse() {
     setSaving(true)
     try {
       await editCard(id, draft)
-      if (imageFile) await uploadCardImage(id, imageFile, placement, alt)
-      else if (removeImage) await removeCardImage(id)
-      else {
-        const current = cards.find((c) => c.id === id)?.image
-        if (current && (current.placement !== placement || current.alt !== alt)) {
-          await updateCardImage(id, placement, alt)
-        }
-      }
       setEditing(null)
       search()
     } catch (err) {
@@ -110,31 +95,9 @@ export default function Browse() {
                 value={draft.topic}
                 onChange={(e) => setDraft({ ...draft, topic: e.target.value })}
               />
-              <label className="image-label">
-                Image (PNG, JPEG or WebP, up to 5 MiB)
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => {
-                  const file = e.target.files?.[0] || null
-                  if (file && file.size > 5 * 1024 * 1024) {
-                    setError('Image exceeds 5 MiB')
-                    e.target.value = ''
-                    setImageFile(null)
-                  } else {
-                    setError('')
-                    setImageFile(file)
-                    if (file) setRemoveImage(false)
-                  }
-                }} />
-              </label>
-              {c.image && !removeImage && <CardImage image={c.image} />}
-              <select value={placement} onChange={(e) => setPlacement(e.target.value)}>
-                <option value="answer">Show with answer</option>
-                <option value="question">Show with question</option>
-              </select>
-              <input placeholder="Image description" maxLength={200} value={alt}
-                onChange={(e) => setAlt(e.target.value)} />
-              {c.image && <button onClick={() => { setRemoveImage(!removeImage); setImageFile(null) }}>
-                {removeImage ? 'Keep existing image' : 'Remove image on save'}
-              </button>}
+              <ImageEditor card={c} onChange={(updated) => {
+                setCards((list) => list.map((item) => item.id === updated.id ? updated : item))
+              }} />
               {error && <div className="notes" style={{ color: '#e05555' }}>{error}</div>}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="wide" disabled={saving} onClick={() => saveEdit(c.id)}>Save</button>
@@ -148,7 +111,7 @@ export default function Browse() {
               <div className="qq">{c.front}</div>
               {open === c.id && (
                 <>
-                  {c.image && <CardImage image={c.image} />}
+                  {cardImages(c).map((image) => <CardImage key={image.id || image.url} image={image} />)}
                   <div className="aa">
                     {c.back}
                     {c.topic && (

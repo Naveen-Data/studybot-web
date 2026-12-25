@@ -45,7 +45,10 @@ async function call(path, opts = {}) {
     window.location.reload() // simplest way back to the login screen
     throw new Error('Session expired')
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error || `HTTP ${res.status}`)
+  }
   return res.json()
 }
 
@@ -128,18 +131,20 @@ export async function getCardImage(image, signal) {
 }
 
 export const uploadCardImage = (id, file, placement, alt) =>
-  call('/api/cards/' + id + '/image?' + new URLSearchParams({ placement, alt }), {
+  call('/api/cards/' + id + '/images?' + new URLSearchParams({ placement, alt }), {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
     body: file,
   })
 
-export const removeCardImage = (id) =>
-  call('/api/cards/' + id + '/image', { method: 'DELETE' })
+export const removeCardImage = (id, imageId) =>
+  call('/api/cards/' + id + '/images/' + imageId, { method: 'DELETE' })
 
-export const updateCardImage = (id, placement, alt) =>
-  call('/api/cards/' + id + '/image', {
+export const updateCardImage = (id, imageId, placement, alt) =>
+  call('/api/cards/' + id + '/images/' + imageId, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ placement, alt }),
   })
+
+export const cardImages = (card) => card.images ?? (card.image ? [card.image] : [])

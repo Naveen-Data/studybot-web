@@ -78,3 +78,14 @@ a { color: var(--accent); }
   border-radius: 8px;
 }
 .image-label { display: block; margin-top: 12px; font-size: 14px; }
+
+.image-editor { margin: 16px 0; }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+.image-tile { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.image-preview { position: relative; }
+.image-preview .card-image { max-height: 180px; margin: 0 auto 8px; }
+.image-remove {
+  position: absolute; top: 4px; right: 4px; width: 28px; height: 28px;
+  min-height: 0; padding: 0; border-radius: 50%; background: #242424;
+  color: white; font-size: 22px; line-height: 1; cursor: pointer;
+}
