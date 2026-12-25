@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { getDue, answer, apiOrigin } from './api'
 import TopicPicker from './TopicPicker.jsx'
+import CardImage from './CardImage.jsx'
 
 export default function Review({ setCount }) {
   const [topic, setTopic] = useState('')
@@ -85,7 +86,9 @@ export default function Review({ setCount }) {
       <>
         <div className="card">
           <div className="q">{card.front}</div>
+          {card.image?.placement === 'question' && <CardImage image={card.image} />}
           {shown && <div className="a">{card.back}</div>}
+          {shown && card.image?.placement === 'answer' && <CardImage image={card.image} />}
           {shown && card.notes && <div className="notes">📝 {card.notes}</div>}
           {card.tags && <div className="tags">🏷 {card.tags}</div>}
         </div>

@@ -116,3 +116,30 @@ export async function changePassword(oldPassword, newPassword) {
 }
 
 export const apiOrigin = API
+
+export async function getCardImage(image, signal) {
+  const res = await raw(image.url, {
+    headers: { Authorization: 'Bearer ' + getSession() },
+    signal,
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error('Image unavailable')
+  return res.blob()
+}
+
+export const uploadCardImage = (id, file, placement, alt) =>
+  call('/api/cards/' + id + '/image?' + new URLSearchParams({ placement, alt }), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  })
+
+export const removeCardImage = (id) =>
+  call('/api/cards/' + id + '/image', { method: 'DELETE' })
+
+export const updateCardImage = (id, placement, alt) =>
+  call('/api/cards/' + id + '/image', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ placement, alt }),
+  })
