@@ -30,7 +30,7 @@ function ImageTile({ image, number, busy, onRemove, onUpdate }) {
   const changed = placement !== image.placement || alt !== (image.alt || '')
   return (
     <div className="image-tile" role="group" aria-label={`Image ${number}`}>
-      <div className="image-preview"><CardImage image={image} /></div>
+      <CardImage image={image} preview />
       <div className="image-details">
         <label className="editor-field">Display
           <PlacementSelect value={placement} onChange={setPlacement} disabled={busy} />

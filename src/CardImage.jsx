@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCardImage } from './api'
 
-export default function CardImage({ image }) {
+export default function CardImage({ image, preview = false }) {
   const { url, version, alt } = image
   const [result, setResult] = useState(null)
 
@@ -21,7 +21,13 @@ export default function CardImage({ image }) {
     }
   }, [url, version])
 
-  if (!result || result.url !== url || result.version !== version) return null
-  if (result.failed) return <div className="notes">Image unavailable.</div>
-  return <img className="card-image" src={result.src} alt={alt || 'Card image'} />
+  const current = result && result.url === url && result.version === version ? result : null
+  if (!current && !preview) return null
+
+  return (
+    <div className={preview ? 'card-image-frame image-preview' : 'card-image-frame'}>
+      {current?.failed ? <span className="supporting-text">Image unavailable.</span> :
+        current && <img className="card-image" src={current.src} alt={alt || 'Card image'} />}
+    </div>
+  )
 }

@@ -7,6 +7,7 @@ import Tokens from './Tokens.jsx'
 import Pomodoro from './Pomodoro.jsx'
 import Login from './Login.jsx'
 import OAuthConsent from './OAuthConsent.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { isLoggedIn, logout } from './api'
 import { format, usePomodoro } from './pomodoro'
 
@@ -73,30 +74,31 @@ export default function App() {
 
   return (
     <>
-      <header>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <header className="app-header">
+        <span className="app-header-title">
           <button ref={menu} className="icon-btn" aria-label="Menu" aria-expanded={panelOpen}
             aria-controls="studybot-navigation" onClick={() => panelOpen ? closePanel() : setPanelOpen(true)}>
             ☰
           </button>
           <b>{TITLES[tab]}</b>
         </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span className="app-header-actions">
           {pomo.running && (
             <button
               onClick={() => go('focus')}
               style={{
                 height: 32, padding: '0 10px', minHeight: 'auto', fontSize: 12, fontVariantNumeric: 'tabular-nums',
-                color: pomo.phase === 'work' ? 'var(--accent)' : '#4caf7d',
-                borderColor: pomo.phase === 'work' ? 'var(--accent)' : '#4caf7d',
+                color: pomo.phase === 'work' ? 'var(--accent)' : 'var(--success)',
+                borderColor: pomo.phase === 'work' ? 'var(--accent)' : 'var(--success)',
               }}
             >
               {pomo.phase === 'work' ? '🍅' : '☕'} {format(pomo.remaining)}
             </button>
           )}
           <span id="count">{tab === 'review' ? count : ''}</span>
+          <ThemeToggle />
           <button
-            style={{ height: 32, padding: '0 10px', minHeight: 'auto', fontSize: 12 }}
+            className="app-header-button"
             onClick={() => {
               logout()
               setAuthed(false)
