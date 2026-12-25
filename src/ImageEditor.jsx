@@ -11,12 +11,12 @@ function PlacementSelect({ value, onChange, disabled }) {
   )
 }
 
-function ImageTile({ image, busy, onRemove, onUpdate }) {
+function ImageTile({ image, number, busy, onRemove, onUpdate }) {
   const [placement, setPlacement] = useState(image.placement)
   const [alt, setAlt] = useState(image.alt || '')
   const changed = placement !== image.placement || alt !== (image.alt || '')
   return (
-    <div className="image-tile">
+    <div className="image-tile" role="group" aria-label={`Image ${number}`}>
       <div className="image-preview"><CardImage image={image} /></div>
       <div className="image-details">
         <label className="editor-field">Display
@@ -29,7 +29,7 @@ function ImageTile({ image, busy, onRemove, onUpdate }) {
         <div className="image-actions">
           {changed && <button type="button" className="btn-compact" disabled={busy}
             onClick={() => onUpdate(placement, alt)}>Save details</button>}
-          <button type="button" className="btn-compact btn-danger" disabled={busy} onClick={onRemove}>Remove</button>
+          <button type="button" className="btn-compact btn-danger" aria-label={`Remove image ${number}`} disabled={busy} onClick={onRemove}>Remove</button>
         </div>
       </div>
     </div>
@@ -90,7 +90,7 @@ export default function ImageEditor({ card, onChange, onBusyChange, disabled }) 
       <h2 id="images-title">Images <span className="image-count">{images.length}</span></h2>
       <p className="editor-hint">Image changes save immediately, independently of the card text.</p>
       {images.length > 0 && <div className="image-grid">
-        {images.map((image) => <ImageTile key={image.id} image={image} busy={busy || disabled}
+        {images.map((image, index) => <ImageTile key={image.id || image.url} image={image} number={index + 1} busy={busy || disabled}
           onRemove={() => {
             if (confirm('Remove this image?')) change(() => removeCardImage(card.id, image.id))
           }}

@@ -120,9 +120,22 @@ async function loadGrants() {
   return { clients, checkedAt: Date.now() }
 }
 
+function grantStatus(client, checkedAt) {
+  if (client.revoked_at) return 'Revoked'
+  if (Date.parse(client.expires_at) <= checkedAt && !client.has_active_access) return 'Expired'
+  return 'Active'
+}
+
 function OAuthAccess() {
   const { data, error, loading, reload } = useResource(loadGrants)
-  const clients = data?.clients
+  const grants = (data?.clients ?? []).map((client) => ({
+    client,
+    status: grantStatus(client, data.checkedAt),
+  }))
+  const groups = [
+    { title: 'Active access', grants: grants.filter(({ status }) => status === 'Active') },
+    { title: 'History', grants: grants.filter(({ status }) => status !== 'Active') },
+  ]
   const [pending, setPending] = useState(null)
   const [actionError, setActionError] = useState('')
 
@@ -145,28 +158,28 @@ function OAuthAccess() {
       <p className="supporting-text">Manage apps you approved through the OAuth consent screen.</p>
       {actionError && <p className="editor-error" role="alert">{actionError}</p>}
       <PageState loading={loading} error={error && 'Could not load OAuth access.'} onRetry={reload}
-        empty={clients?.length === 0 ? 'No OAuth apps yet.' : null} />
-      {clients?.map((client) => {
-        const futureExpiry = Date.parse(client.expires_at) > data.checkedAt
-        const expired = client.expires_at && !futureExpiry && !client.has_active_access
-        const status = client.revoked_at ? 'Revoked' : expired ? 'Expired' : 'Active'
-        return (
-          <article className="row" key={client.client_id}>
-            <h2>{client.client_name}</h2>
-            <p className="supporting-text">
-              <strong className={`grant-status grant-${status.toLowerCase()}`}>{status}</strong>
-              {status === 'Revoked' && ` · ${date(client.revoked_at)}`}
-              {status === 'Expired' && ` · ${date(client.expires_at)}`}
-              {status === 'Active' && client.created_at && ` · Approved ${date(client.created_at)}`}
-              {status === 'Active' && futureExpiry && ` · Expires ${date(client.expires_at)}`}
-            </p>
-            {status === 'Active' && <button type="button" className="btn-compact btn-danger"
-              disabled={pending !== null} onClick={() => disconnect(client.client_id)}>
-              {pending === client.client_id ? 'Disconnecting…' : 'Disconnect'}
-            </button>}
-          </article>
-        )
-      })}
+        empty={data && grants.length === 0 ? 'No OAuth apps yet.' : null} />
+      {groups.map((group) => group.grants.length > 0 && (
+        <section className="grant-group" key={group.title} aria-label={group.title}>
+          <h2>{group.title}</h2>
+          {group.grants.map(({ client, status }) => (
+            <article className="row" key={client.client_id}>
+              <h3>{client.client_name}</h3>
+              <p className="supporting-text">
+                <strong className={`grant-status grant-${status.toLowerCase()}`}>{status}</strong>
+                {status === 'Revoked' && ` · ${date(client.revoked_at)}`}
+                {status === 'Expired' && ` · ${date(client.expires_at)}`}
+                {status === 'Active' && client.created_at && ` · Approved ${date(client.created_at)}`}
+                {status === 'Active' && Date.parse(client.expires_at) > data.checkedAt && ` · Expires ${date(client.expires_at)}`}
+              </p>
+              {status === 'Active' && <button type="button" className="btn-compact btn-danger"
+                disabled={pending !== null} onClick={() => disconnect(client.client_id)}>
+                {pending === client.client_id ? 'Disconnecting…' : 'Disconnect'}
+              </button>}
+            </article>
+          ))}
+        </section>
+      ))}
     </>
   )
 }

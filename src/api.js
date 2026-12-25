@@ -53,8 +53,8 @@ async function call(path, opts = {}) {
 }
 
 export const getDue = (topic = '') => call('/api/due?topic=' + encodeURIComponent(topic))
-export const getCards = (q, topic = '') =>
-  call('/api/cards?q=' + encodeURIComponent(q) + '&topic=' + encodeURIComponent(topic))
+export const getCards = (q, topic, limit, offset) =>
+  call('/api/cards?' + new URLSearchParams({ q, topic, limit, offset }))
 export const getTopics = () => call('/api/topics')
 export const editCard = (id, fields) =>
   call('/api/cards/' + id, {
