@@ -1,6 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { cardImages, removeCardImage, updateCardImage, uploadCardImage } from './api'
 import CardImage from './CardImage.jsx'
+
+const acceptedImages = new Set(['image/png', 'image/jpeg', 'image/webp'])
+const maxImageBytes = 5 * 1024 * 1024
+
+function clipboardImages(clipboard) {
+  if (!clipboard) return []
+  const files = Array.from(clipboard.files).filter((file) => file.type.startsWith('image/'))
+  if (files.length) return files
+  return Array.from(clipboard.items)
+    .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+    .map((item) => item.getAsFile())
+    .filter(Boolean)
+}
 
 function PlacementSelect({ value, onChange, disabled }) {
   return (
@@ -36,46 +49,83 @@ function ImageTile({ image, number, busy, onRemove, onUpdate }) {
   )
 }
 
-export default function ImageEditor({ card, onChange, onBusyChange, disabled }) {
+export default function ImageEditor({ card, onChange, onBusyChange, disabled, pasteTarget, showUpload }) {
   const [placement, setPlacement] = useState('answer')
   const [alt, setAlt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [announcement, setAnnouncement] = useState('')
+  const section = useRef(null)
+  const working = useRef(false)
   const images = cardImages(card)
 
   function setWorking(value) {
+    working.current = value
     setBusy(value)
     onBusyChange(value)
   }
 
   async function addFiles(files) {
+    if (working.current || disabled) return
     setWorking(true)
     setError('')
+    setAnnouncement('')
     const errors = []
     let added = 0
     try {
       for (const file of files) {
-        if (file.size > 5 * 1024 * 1024) {
-          errors.push(file.name + ': exceeds 5 MiB')
+        const name = file.name || 'Pasted image'
+        if (file.type && !acceptedImages.has(file.type)) {
+          errors.push(name + ': use PNG, JPEG or WebP')
+          continue
+        }
+        if (file.size > maxImageBytes) {
+          errors.push(name + ': exceeds 5 MiB')
           continue
         }
         try {
           onChange(await uploadCardImage(card.id, file, placement, alt))
           added++
         } catch (err) {
-          errors.push(file.name + ': ' + err.message)
+          errors.push(name + ': ' + err.message)
         }
       }
-      if (added) setAlt('')
+      if (added) {
+        setAlt('')
+        setAnnouncement(added === 1 ? 'Image added.' : `${added} images added.`)
+      }
       if (errors.length) setError(errors.join(' · '))
     } finally {
       setWorking(false)
     }
   }
 
+  const handlePaste = useEffectEvent((event) => {
+    if (event.defaultPrevented) return
+    const form = section.current?.closest('form')
+    if (!form || form.closest('[inert]') ||
+      (event.target !== document.body && !form.contains(event.target))) return
+    const files = clipboardImages(event.clipboardData)
+    if (!files.length) return
+    event.preventDefault()
+    if (working.current || disabled) {
+      setError('Wait for the current save to finish, then paste again.')
+      return
+    }
+    void addFiles(files)
+  })
+
+  useEffect(() => {
+    const listener = (event) => handlePaste(event)
+    document.addEventListener('paste', listener)
+    return () => document.removeEventListener('paste', listener)
+  }, [])
+
   async function change(action) {
+    if (working.current || disabled) return
     setWorking(true)
     setError('')
+    setAnnouncement('')
     try {
       onChange(await action())
     } catch (err) {
@@ -86,7 +136,7 @@ export default function ImageEditor({ card, onChange, onBusyChange, disabled }) 
   }
 
   return (
-    <section className="editor-section image-editor" aria-labelledby="images-title">
+    <section ref={section} className="editor-section image-editor" aria-labelledby="images-title">
       <h2 id="images-title">Images <span className="image-count">{images.length}</span></h2>
       <p className="editor-hint">Image changes save immediately, independently of the card text.</p>
       {images.length > 0 && <div className="image-grid">
@@ -96,7 +146,13 @@ export default function ImageEditor({ card, onChange, onBusyChange, disabled }) 
           }}
           onUpdate={(side, description) => change(() => updateCardImage(card.id, image.id, side, description))} />)}
       </div>}
-      <details className="upload-details">
+      <div ref={pasteTarget} tabIndex={0} className="image-paste-target" role="group"
+        aria-label="Paste an image" aria-describedby="image-paste-help">
+        <strong>Paste an image</strong>
+        <small id="image-paste-help">Copy an image or screenshot, then press Ctrl+V or ⌘V in this editor.
+          Pasted images use the display and description settings below.</small>
+      </div>
+      <details className="upload-details" open={showUpload}>
         <summary>+ Add images</summary>
         <div className="upload-fields">
           <label className="editor-field">Display
@@ -117,7 +173,9 @@ export default function ImageEditor({ card, onChange, onBusyChange, disabled }) 
           </label>
         </div>
       </details>
-      {busy && <p role="status" className="editor-hint">Updating images…</p>}
+      <p role="status" className="editor-hint image-upload-status">
+        {busy ? 'Updating images…' : announcement}
+      </p>
       {error && <p role="alert" className="editor-error">{error}</p>}
     </section>
   )
