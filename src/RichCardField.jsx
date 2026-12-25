@@ -10,9 +10,7 @@ import { clipboardImages } from './useCardImages.js'
 const ImagesContext = createContext(null)
 
 function InlineImage({ node }) {
-  const { images, disabled, remove, update } = useContext(ImagesContext)
-  const placement = useRef(null)
-  const description = useRef(null)
+  const { images, disabled, remove } = useContext(ImagesContext)
   const image = images.find(({ id }) => String(id) === imageId(node.attrs.src))
   if (!image) return <NodeViewWrapper contentEditable={false} hidden />
 
@@ -22,22 +20,6 @@ function InlineImage({ node }) {
       <button type="button" className="rich-image-remove icon-btn"
         aria-label={`Remove image ${image.id}`} title="Remove image" disabled={disabled}
         onClick={() => { if (confirm('Remove this image from the card?')) remove(image) }}>×</button>
-      <details className="rich-image-settings">
-        <summary>Image details</summary>
-        <div className="image-details-form">
-          <label className="field">Display
-            <select ref={placement} defaultValue={image.placement} disabled={disabled}>
-              <option value="question">With question</option>
-              <option value="answer">With answer</option>
-            </select>
-          </label>
-          <label className="field">Description
-            <input ref={description} maxLength={200} defaultValue={image.alt || ''} disabled={disabled} />
-          </label>
-          <button type="button" className="btn-compact" disabled={disabled}
-            onClick={() => update(image, placement.current.value, description.current.value)}>Save image details</button>
-        </div>
-      </details>
     </NodeViewWrapper>
   )
 }
