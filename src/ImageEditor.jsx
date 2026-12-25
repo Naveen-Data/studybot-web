@@ -2,37 +2,54 @@ import { useState } from 'react'
 import { cardImages, removeCardImage, updateCardImage, uploadCardImage } from './api'
 import CardImage from './CardImage.jsx'
 
+function PlacementSelect({ value, onChange, disabled }) {
+  return (
+    <select value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
+      <option value="answer">With answer</option>
+      <option value="question">With question</option>
+    </select>
+  )
+}
+
 function ImageTile({ image, busy, onRemove, onUpdate }) {
   const [placement, setPlacement] = useState(image.placement)
   const [alt, setAlt] = useState(image.alt || '')
+  const changed = placement !== image.placement || alt !== (image.alt || '')
   return (
     <div className="image-tile">
-      <div className="image-preview">
-        <CardImage image={image} />
-        <button type="button" className="image-remove" aria-label="Remove image" title="Remove image"
-          disabled={busy} onClick={onRemove}>×</button>
+      <div className="image-preview"><CardImage image={image} /></div>
+      <div className="image-details">
+        <label className="editor-field">Display
+          <PlacementSelect value={placement} onChange={setPlacement} disabled={busy} />
+        </label>
+        <label className="editor-field">Description
+          <input value={alt} maxLength={200} disabled={busy}
+            placeholder="Describe the image" onChange={(event) => setAlt(event.target.value)} />
+        </label>
+        <div className="image-actions">
+          {changed && <button type="button" className="btn-compact" disabled={busy}
+            onClick={() => onUpdate(placement, alt)}>Save details</button>}
+          <button type="button" className="btn-compact btn-danger" disabled={busy} onClick={onRemove}>Remove</button>
+        </div>
       </div>
-      <select aria-label="Image placement" value={placement} onChange={(e) => setPlacement(e.target.value)}>
-        <option value="answer">Show with answer</option>
-        <option value="question">Show with question</option>
-      </select>
-      <input aria-label="Image description" placeholder="Image description" maxLength={200}
-        value={alt} onChange={(e) => setAlt(e.target.value)} />
-      {(placement !== image.placement || alt !== (image.alt || '')) &&
-        <button type="button" disabled={busy} onClick={() => onUpdate(placement, alt)}>Save image details</button>}
     </div>
   )
 }
 
-export default function ImageEditor({ card, onChange }) {
+export default function ImageEditor({ card, onChange, onBusyChange, disabled }) {
   const [placement, setPlacement] = useState('answer')
   const [alt, setAlt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const images = cardImages(card)
 
+  function setWorking(value) {
+    setBusy(value)
+    onBusyChange(value)
+  }
+
   async function addFiles(files) {
-    setBusy(true)
+    setWorking(true)
     setError('')
     const errors = []
     let added = 0
@@ -43,8 +60,7 @@ export default function ImageEditor({ card, onChange }) {
           continue
         }
         try {
-          const updated = await uploadCardImage(card.id, file, placement, alt)
-          onChange(updated)
+          onChange(await uploadCardImage(card.id, file, placement, alt))
           added++
         } catch (err) {
           errors.push(file.name + ': ' + err.message)
@@ -53,48 +69,56 @@ export default function ImageEditor({ card, onChange }) {
       if (added) setAlt('')
       if (errors.length) setError(errors.join(' · '))
     } finally {
-      setBusy(false)
+      setWorking(false)
     }
   }
 
   async function change(action) {
-    setBusy(true)
+    setWorking(true)
     setError('')
     try {
       onChange(await action())
     } catch (err) {
       setError(err.message)
     } finally {
-      setBusy(false)
+      setWorking(false)
     }
   }
 
   return (
-    <section className="image-editor" aria-label="Card images">
-      <h3>Images</h3>
-      <div className="image-grid">
-        {images.map((image) => <ImageTile key={image.id} image={image} busy={busy}
-          onRemove={() => change(() => removeCardImage(card.id, image.id))}
+    <section className="editor-section image-editor" aria-labelledby="images-title">
+      <h2 id="images-title">Images <span className="image-count">{images.length}</span></h2>
+      <p className="editor-hint">Image changes save immediately, independently of the card text.</p>
+      {images.length > 0 && <div className="image-grid">
+        {images.map((image) => <ImageTile key={image.id} image={image} busy={busy || disabled}
+          onRemove={() => {
+            if (confirm('Remove this image?')) change(() => removeCardImage(card.id, image.id))
+          }}
           onUpdate={(side, description) => change(() => updateCardImage(card.id, image.id, side, description))} />)}
-      </div>
-      <label className="image-label">Placement for new images
-        <select value={placement} onChange={(e) => setPlacement(e.target.value)}>
-          <option value="answer">Show with answer</option>
-          <option value="question">Show with question</option>
-        </select>
-      </label>
-      <input placeholder="Description for new images (optional)" maxLength={200}
-        value={alt} onChange={(e) => setAlt(e.target.value)} />
-      <label className="image-label">Add images (PNG, JPEG or WebP, up to 5 MiB each)
-        <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy}
-          onChange={(e) => {
-            const files = Array.from(e.target.files || [])
-            e.target.value = ''
-            if (files.length) addFiles(files)
-          }} />
-      </label>
-      <div className="notes">{busy ? 'Updating images…' : 'Image changes save immediately.'}</div>
-      {error && <div role="alert" className="notes" style={{ color: '#e05555' }}>{error}</div>}
+      </div>}
+      <details className="upload-details">
+        <summary>+ Add images</summary>
+        <div className="upload-fields">
+          <label className="editor-field">Display
+            <PlacementSelect value={placement} onChange={setPlacement} disabled={busy || disabled} />
+          </label>
+          <label className="editor-field">Description (optional)
+            <input value={alt} maxLength={200} disabled={busy || disabled}
+              placeholder="Describe the image" onChange={(event) => setAlt(event.target.value)} />
+          </label>
+          <label className="editor-field">Choose files
+            <input type="file" multiple accept="image/png,image/jpeg,image/webp" aria-describedby="upload-help" disabled={busy || disabled}
+              onChange={(event) => {
+                const files = Array.from(event.target.files || [])
+                event.target.value = ''
+                if (files.length) addFiles(files)
+              }} />
+            <small id="upload-help">PNG, JPEG or WebP, up to 5 MiB each.</small>
+          </label>
+        </div>
+      </details>
+      {busy && <p role="status" className="editor-hint">Updating images…</p>}
+      {error && <p role="alert" className="editor-error">{error}</p>}
     </section>
   )
 }

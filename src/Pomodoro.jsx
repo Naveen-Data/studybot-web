@@ -2,58 +2,33 @@ import { format } from './pomodoro'
 
 export default function Pomodoro({ pomo }) {
   const { phase, running, remaining, sessions, workMin, breakMin, total, start, pause, reset, setWorkMin, setBreakMin } = pomo
-  const progress = 1 - remaining / total
+  const title = phase === 'work' ? 'Focus session' : 'Break'
 
   return (
-    <div className="card" style={{ textAlign: 'center', padding: '32px 20px' }}>
-      <div className="notes" style={{ marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
-        {phase === 'work' ? 'Focus session' : 'Break'}
+    <section className={`card focus-panel focus-${phase}`} aria-labelledby="focus-title">
+      <h2 id="focus-title">{title}</h2>
+      <div className="focus-time">{format(remaining)}</div>
+      <progress className="focus-progress" aria-label={`${title} progress`} max={total || 1}
+        value={Math.max(0, total - remaining)} />
+      <div className="action-row focus-actions">
+        {running ? <button className="btn-primary" onClick={pause}>Pause</button> :
+          <button className="btn-primary" onClick={start}>{remaining === total ? 'Start' : 'Resume'}</button>}
+        <button className="btn-secondary" onClick={reset}>Reset</button>
       </div>
-      <div style={{ fontSize: 56, fontWeight: 700, fontVariantNumeric: 'tabular-nums', margin: '12px 0' }}>
-        {format(remaining)}
-      </div>
-      <div
-        style={{
-          height: 6, borderRadius: 3, background: 'var(--line)', overflow: 'hidden', marginBottom: 24,
-        }}
-      >
-        <div
-          style={{
-            height: '100%', width: `${progress * 100}%`,
-            background: phase === 'work' ? 'var(--accent)' : '#4caf7d',
-            transition: 'width .25s linear',
-          }}
-        />
-      </div>
-      <div style={{ display: 'flex', gap: 10 }}>
-        {running ? (
-          <button className="wide" onClick={pause}>Pause</button>
-        ) : (
-          <button className="wide" onClick={start}>{remaining === total ? 'Start' : 'Resume'}</button>
-        )}
-        <button onClick={reset} style={{ flex: '0 0 auto', padding: '14px 20px' }}>Reset</button>
-      </div>
-      <div className="notes" style={{ marginTop: 20 }}>
-        {sessions} focus session{sessions === 1 ? '' : 's'} completed today
-      </div>
-
-      <div style={{ display: 'flex', gap: 12, marginTop: 28, textAlign: 'left' }}>
-        <label style={{ flex: 1 }}>
-          <div className="notes" style={{ marginBottom: 6 }}>Focus (min)</div>
-          <input
-            type="number" min={1} max={180} value={workMin} disabled={running}
-            onChange={(e) => setWorkMin(Math.max(1, Math.min(180, Number(e.target.value) || 1)))}
-          />
+      <p className="supporting-text">{sessions} focus session{sessions === 1 ? '' : 's'} completed today</p>
+      <div className="editor-fields focus-fields">
+        <label className="field">Focus (min)
+          <input type="number" min={1} max={180} value={workMin} disabled={running}
+            aria-describedby={running ? 'focus-duration-help' : undefined}
+            onChange={(event) => setWorkMin(Math.max(1, Math.min(180, Number(event.target.value) || 1)))} />
         </label>
-        <label style={{ flex: 1 }}>
-          <div className="notes" style={{ marginBottom: 6 }}>Break (min)</div>
-          <input
-            type="number" min={1} max={60} value={breakMin} disabled={running}
-            onChange={(e) => setBreakMin(Math.max(1, Math.min(60, Number(e.target.value) || 1)))}
-          />
+        <label className="field">Break (min)
+          <input type="number" min={1} max={60} value={breakMin} disabled={running}
+            aria-describedby={running ? 'focus-duration-help' : undefined}
+            onChange={(event) => setBreakMin(Math.max(1, Math.min(60, Number(event.target.value) || 1)))} />
         </label>
       </div>
-      {running && <div className="notes" style={{ marginTop: 8 }}>Pause to change the durations.</div>}
-    </div>
+      {running && <p className="supporting-text" id="focus-duration-help">Pause to change the durations.</p>}
+    </section>
   )
 }

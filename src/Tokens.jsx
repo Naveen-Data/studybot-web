@@ -1,88 +1,172 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createToken, getOAuthClients, getTokens, revokeOAuthClient, revokeToken } from './api'
+import PageState from './PageState.jsx'
+import useResource from './useResource.js'
+
+const tabs = [['tokens', 'Personal tokens'], ['oauth', 'OAuth access']]
+
+function date(value) {
+  return value?.slice(0, 10)
+}
 
 export default function Tokens() {
-  const [tokens, setTokens] = useState(null)
-  const [created, setCreated] = useState(null)
-  const [error, setError] = useState('')
   const [view, setView] = useState('tokens')
-  const [clients, setClients] = useState(null)
+  const tabList = useRef(null)
 
-  function load() {
-    getTokens().then(setTokens).catch(() => setTokens([]))
+  function onTabKey(event) {
+    const index = tabs.findIndex(([id]) => id === view)
+    const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    setView(tabs[next][0])
+    tabList.current.querySelectorAll('[role="tab"]')[next].focus()
   }
-
-  useEffect(load, [])
-  useEffect(() => { getOAuthClients().then(setClients).catch(() => setClients([])) }, [])
-
-  async function handleCreate() {
-    const name = prompt('Token name (e.g. "Claude Desktop"):')
-    if (!name) return
-    setError('')
-    try {
-      const t = await createToken(name)
-      setCreated(t.token)
-      load()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
-  async function handleRevoke(id) {
-    await revokeToken(id)
-    load()
-  }
-
-  async function handleDisconnect(clientId) {
-    await revokeOAuthClient(clientId)
-    getOAuthClients().then(setClients)
-  }
-
-  if (tokens === null || clients === null) return <div className="empty">Loading…</div>
 
   return (
     <>
-      <div className="tabs" style={{ marginBottom: 14 }}>
-        <button className={view === 'tokens' ? 'on' : ''} onClick={() => setView('tokens')}>Personal tokens</button>
-        <button className={view === 'oauth' ? 'on' : ''} onClick={() => setView('oauth')}>OAuth access</button>
+      <div className="tabs access-tabs" ref={tabList} role="tablist" aria-label="MCP Access" onKeyDown={onTabKey}>
+        {tabs.map(([id, label]) => (
+          <button type="button" key={id} role="tab" id={`access-tab-${id}`} aria-controls={`access-panel-${id}`}
+            aria-selected={view === id} tabIndex={view === id ? 0 : -1} onClick={() => setView(id)}>{label}</button>
+        ))}
       </div>
-      {error && <div className="notes" style={{ color: '#e05555' }}>{error}</div>}
-      {view === 'tokens' ? (
-        <>
-          <button className="wide" style={{ marginBottom: 14 }} onClick={handleCreate}>+ New MCP token</button>
-          {created && <div className="card"><div className="q" style={{ fontSize: 15 }}>Copy this now — shown once</div>
-            <div className="notes" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{created}</div></div>}
-          {tokens.length === 0 ? <div className="empty">No personal MCP tokens yet.</div> : tokens.map((t) => (
-            <div className="row" key={t.id}>
-              <div className="qq">{t.name}</div>
-              <div className="aa" style={{ display: 'block' }}>Created {t.created_at.slice(0, 10)}{t.last_used_at ? ` · last used ${t.last_used_at.slice(0, 10)}` : ' · never used'}</div>
-              <button style={{ marginTop: 8, fontSize: 12, padding: '6px 10px', minHeight: 'auto' }} onClick={() => handleRevoke(t.id)}>Revoke</button>
-            </div>
-          ))}
-        </>
-      ) : (
-        <>
-          <div className="notes" style={{ marginBottom: 14 }}>OAuth apps request access through the browser approval screen. You can disconnect an approved app here.</div>
-          {clients.length === 0 ? <div className="empty">No approved OAuth apps yet.</div> : clients.map((client) => (
-            <div className="row" key={client.client_id}>
-              <div className="qq">{client.client_name}</div>
-              {(() => {
-                const expired = Boolean(client.expires_at && new Date(client.expires_at).getTime() <= Date.now() && !client.has_active_access)
-                const status = client.revoked_at ? 'Revoked' : expired ? 'Expired' : 'Approved'
-                const statusDate = client.revoked_at || (expired ? client.expires_at : client.created_at)
-                const disabled = Boolean(client.revoked_at || expired)
-                return <>
-                  <div className="aa" style={{ display: 'block' }}>
-                    {status}{statusDate ? ` ${statusDate.slice(0, 10)}` : ''}
-                    {client.expires_at && !expired ? ` · access expires ${client.expires_at.slice(0, 10)}` : ''}
-                  </div>
-                  <button disabled={disabled} style={{ marginTop: 8, fontSize: 12, padding: '6px 10px', minHeight: 'auto' }} onClick={() => handleDisconnect(client.client_id)}>Disconnect</button>
-                </>
-              })()}
-            </div>
-          ))}
-        </>
-      )}
+      <section role="tabpanel" id="access-panel-tokens" aria-labelledby="access-tab-tokens" hidden={view !== 'tokens'} tabIndex={0}>
+        <PersonalTokens />
+      </section>
+      <section role="tabpanel" id="access-panel-oauth" aria-labelledby="access-tab-oauth" hidden={view !== 'oauth'} tabIndex={0}>
+        <OAuthAccess />
+      </section>
+    </>
+  )
+}
+
+function PersonalTokens() {
+  const { data: tokens, error, loading, reload } = useResource(getTokens)
+  const [created, setCreated] = useState(null)
+  const [name, setName] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [pending, setPending] = useState(null)
+  const [actionError, setActionError] = useState('')
+
+  async function handleCreate(event) {
+    event.preventDefault()
+    if (!name.trim()) return
+    setPending('create')
+    setActionError('')
+    try {
+      const result = await createToken(name.trim())
+      setCreated(result.token)
+      setName('')
+      setCreating(false)
+      reload()
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  async function revoke(id) {
+    if (!confirm('Revoke this personal token?')) return
+    setPending(id)
+    setActionError('')
+    try {
+      await revokeToken(id)
+      reload()
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <>
+      {!creating && <button type="button" className="btn-primary access-create"
+        disabled={pending !== null} onClick={() => setCreating(true)}>New MCP token</button>}
+      {creating && <form className="card form-stack" onSubmit={handleCreate}>
+        <label className="field">Token name<input required value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <div className="action-row">
+          <button type="button" className="btn-secondary" disabled={pending !== null} onClick={() => setCreating(false)}>Cancel</button>
+          <button type="submit" className="btn-primary" disabled={pending !== null || !name.trim()}>
+            {pending === 'create' ? 'Creating…' : 'Create token'}
+          </button>
+        </div>
+      </form>}
+      {created && <section className="card">
+        <h2>Copy this token now</h2>
+        <p className="supporting-text">You can only see it here.</p>
+        <code className="token-value">{created}</code>
+        <div className="action-row"><button className="btn-compact" onClick={() => setCreated(null)}>Dismiss</button></div>
+      </section>}
+      {actionError && <p className="editor-error" role="alert">{actionError}</p>}
+      <PageState loading={loading} error={error && 'Could not load personal tokens.'} onRetry={reload}
+        empty={tokens?.length === 0 ? 'No personal MCP tokens yet.' : null} />
+      {tokens?.map((token) => (
+        <article className="row" key={token.id}>
+          <h2>{token.name}</h2>
+          <p className="supporting-text">Created {date(token.created_at)} · {token.last_used_at ? `Last used ${date(token.last_used_at)}` : 'Never used'}</p>
+          <button type="button" className="btn-compact btn-danger" disabled={pending !== null} onClick={() => revoke(token.id)}>
+            {pending === token.id ? 'Revoking…' : 'Revoke'}
+          </button>
+        </article>
+      ))}
+    </>
+  )
+}
+
+async function loadGrants() {
+  const clients = await getOAuthClients()
+  return { clients, checkedAt: Date.now() }
+}
+
+function OAuthAccess() {
+  const { data, error, loading, reload } = useResource(loadGrants)
+  const clients = data?.clients
+  const [pending, setPending] = useState(null)
+  const [actionError, setActionError] = useState('')
+
+  async function disconnect(id) {
+    if (!confirm('Disconnect this OAuth app?')) return
+    setPending(id)
+    setActionError('')
+    try {
+      await revokeOAuthClient(id)
+      reload()
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <>
+      <p className="supporting-text">Manage apps you approved through the OAuth consent screen.</p>
+      {actionError && <p className="editor-error" role="alert">{actionError}</p>}
+      <PageState loading={loading} error={error && 'Could not load OAuth access.'} onRetry={reload}
+        empty={clients?.length === 0 ? 'No OAuth apps yet.' : null} />
+      {clients?.map((client) => {
+        const futureExpiry = Date.parse(client.expires_at) > data.checkedAt
+        const expired = client.expires_at && !futureExpiry && !client.has_active_access
+        const status = client.revoked_at ? 'Revoked' : expired ? 'Expired' : 'Active'
+        return (
+          <article className="row" key={client.client_id}>
+            <h2>{client.client_name}</h2>
+            <p className="supporting-text">
+              <strong className={`grant-status grant-${status.toLowerCase()}`}>{status}</strong>
+              {status === 'Revoked' && ` · ${date(client.revoked_at)}`}
+              {status === 'Expired' && ` · ${date(client.expires_at)}`}
+              {status === 'Active' && client.created_at && ` · Approved ${date(client.created_at)}`}
+              {status === 'Active' && futureExpiry && ` · Expires ${date(client.expires_at)}`}
+            </p>
+            {status === 'Active' && <button type="button" className="btn-compact btn-danger"
+              disabled={pending !== null} onClick={() => disconnect(client.client_id)}>
+              {pending === client.client_id ? 'Disconnecting…' : 'Disconnect'}
+            </button>}
+          </article>
+        )
+      })}
     </>
   )
 }

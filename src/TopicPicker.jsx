@@ -1,32 +1,22 @@
-import { useEffect, useState } from 'react'
 import { getTopics } from './api'
+import PageState from './PageState.jsx'
+import useResource from './useResource.js'
 
-function pill(active) {
-  return {
-    fontSize: 13, padding: '8px 14px', minHeight: 'auto', flex: '0 0 auto',
-    background: active ? 'var(--accent)' : 'var(--card)',
-    color: active ? '#fff' : 'var(--fg)',
-    border: active ? 0 : '1px solid var(--line)',
-  }
-}
-
-export default function TopicPicker({ value, onChange }) {
-  const [topics, setTopics] = useState([])
-
-  useEffect(() => {
-    getTopics().then(setTopics).catch(() => setTopics([]))
-  }, [])
-
-  if (topics.length === 0) return null
-
+export default function TopicPicker({ value, onChange, count = 'total' }) {
+  const { data: topics, loading, error, reload } = useResource(getTopics)
+  const label = count === 'due' ? 'Due by topic' : 'Browse by topic'
   return (
-    <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 14, paddingBottom: 2 }}>
-      <button style={pill(value === '')} onClick={() => onChange('')}>All</button>
-      {topics.map((t) => (
-        <button key={t.topic} style={pill(value === t.topic)} onClick={() => onChange(t.topic)}>
-          {t.topic} ({t.total})
-        </button>
-      ))}
-    </div>
+    <fieldset className="topic-picker">
+      <legend>{label}</legend>
+      {loading || error ? <PageState loading={loading} error={error && 'Could not load topics.'} onRetry={reload} /> : (
+        <div className="topic-options">
+          <button type="button" className="btn-compact" aria-pressed={value === ''} onClick={() => onChange('')}>All</button>
+          {topics.map((topic) => (
+            <button type="button" className="btn-compact" key={topic.topic} aria-pressed={value === topic.topic}
+              onClick={() => onChange(topic.topic)}>{topic.topic} ({topic[count]})</button>
+          ))}
+        </div>
+      )}
+    </fieldset>
   )
 }
