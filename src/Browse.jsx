@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { deleteCard, editCard, getCards, cardImages } from './api'
-import CardEditor from './CardEditor.jsx'
-import CardImage from './CardImage.jsx'
+import CardText from './CardText.jsx'
+import { cardPreview, keepAttachedImages, markdownMarker } from './cardMarkup.js'
 import TopicPicker from './TopicPicker.jsx'
 import PageState from './PageState.jsx'
 
+const CardEditor = lazy(() => import('./CardEditor.jsx'))
 const PAGE_SIZE = 50
 
 export default function Browse() {
@@ -100,7 +101,12 @@ export default function Browse() {
     setError('')
     setBusy(true)
     try {
-      await editCard(editing.id, draft)
+      const images = cardImages(editing)
+      await editCard(editing.id, {
+        ...draft,
+        question: keepAttachedImages(draft.question, images, 'question'),
+        answer: keepAttachedImages(draft.answer, images, 'answer'),
+      })
       reload()
       closeEditor()
     } catch (error) {
@@ -126,12 +132,14 @@ export default function Browse() {
   }
 
   if (editing) return (
-    <CardEditor card={editing} draft={draft} onDraftChange={setDraft} onSave={save}
-      onCancel={closeEditor} saving={busy} mediaBusy={mediaBusy} onMediaBusyChange={setMediaBusy}
-      error={error} focusImages={focusImages} onImagesChange={(updated) => {
-        setEditing(updated)
-        setCards((list) => list.map((card) => card.id === updated.id ? updated : card))
-      }} />
+    <Suspense fallback={<PageState loading />}>
+      <CardEditor card={editing} draft={draft} onDraftChange={setDraft} onSave={save}
+        onCancel={closeEditor} saving={busy} mediaBusy={mediaBusy} onMediaBusyChange={setMediaBusy}
+        error={error} focusImages={focusImages} onImagesChange={(updated) => {
+          setEditing(updated)
+          setCards((list) => list.map((card) => card.id === updated.id ? updated : card))
+        }} />
+    </Suspense>
   )
 
   return (
@@ -166,13 +174,13 @@ export default function Browse() {
             <button type="button" className="disclosure" ref={expanded ? focusTarget : undefined}
               aria-expanded={expanded} aria-controls={`card-panel-${card.id}`}
               onClick={() => setOpen(expanded ? null : card.id)}>
-              {card.front}<span aria-hidden="true">{expanded ? '−' : '+'}</span>
+              {cardPreview(card.front) || 'Image card'}<span aria-hidden="true">{expanded ? '−' : '+'}</span>
             </button>
             <div id={`card-panel-${card.id}`} hidden={!expanded} className="disclosure-content">
               {expanded && <>
-                {images.filter((image) => image.placement === 'question').map((image) => <CardImage key={image.id || image.url} image={image} />)}
-                <div className="a">{card.back}</div>
-                {images.filter((image) => image.placement === 'answer').map((image) => <CardImage key={image.id || image.url} image={image} />)}
+                <CardText text={card.front?.startsWith(markdownMarker) ? card.front : ''} className="browse-question"
+                  images={images.filter((image) => image.placement === 'question')} />
+                <CardText text={card.back} className="a" images={images.filter((image) => image.placement === 'answer')} />
                 {card.topic && <div className="tags">Topic · {card.topic}</div>}
                 {card.tags && <div className="tags">Tags · {card.tags}</div>}
                 <div className="action-row">
