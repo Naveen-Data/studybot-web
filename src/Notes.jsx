@@ -6,6 +6,7 @@ import PageState from './PageState.jsx'
 import useResource from './useResource.js'
 
 const blankNote = { topic: '', content: '', tags: '' }
+const markdownHeadings = { h1: 'h3', h2: 'h4', h3: 'h5', h4: 'h6', h5: 'h6' }
 
 function NoteForm({ id, initial, onSave, onCancel }) {
   const [draft, setDraft] = useState(initial)
@@ -94,17 +95,24 @@ export default function Notes() {
           }} />
       ) : (
         <article className="card" key={note.id}>
-          <h2>{note.topic}</h2>
-          <div className="markdown">
-            <Markdown skipHtml remarkPlugins={[remarkGfm]}>{note.content}</Markdown>
+          <div className="note-header">
+            <div>
+              <h2>{note.topic}</h2>
+              {note.tags && <div className="tags">Tags · {note.tags}</div>}
+            </div>
+            <div className="action-row">
+              <button type="button" className="btn-compact" onClick={() => setEditing(note.id)}>Edit</button>
+              <button type="button" className="btn-compact btn-danger" disabled={deleting !== null} onClick={() => remove(note.id)}>
+                {deleting === note.id ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
           </div>
-          {note.tags && <div className="tags">Tags · {note.tags}</div>}
-          <div className="action-row">
-            <button type="button" className="btn-compact" onClick={() => setEditing(note.id)}>Edit</button>
-            <button type="button" className="btn-compact btn-danger" disabled={deleting !== null} onClick={() => remove(note.id)}>
-              {deleting === note.id ? 'Deleting…' : 'Delete'}
-            </button>
-          </div>
+          <details className="note-details">
+            <summary>Read note<span className="sr-only"> about {note.topic}</span></summary>
+            <div className="markdown">
+              <Markdown skipHtml remarkPlugins={[remarkGfm]} components={markdownHeadings}>{note.content}</Markdown>
+            </div>
+          </details>
         </article>
       ))}
     </>

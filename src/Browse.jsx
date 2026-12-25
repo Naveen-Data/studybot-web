@@ -5,10 +5,15 @@ import CardImage from './CardImage.jsx'
 import TopicPicker from './TopicPicker.jsx'
 import PageState from './PageState.jsx'
 
+const PAGE_SIZE = 50
+
 export default function Browse() {
   const [term, setTerm] = useState('')
   const [topic, setTopic] = useState('')
   const [cards, setCards] = useState([])
+  const [offset, setOffset] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [legacyLimit, setLegacyLimit] = useState(false)
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(null)
   const [draft, setDraft] = useState({})
@@ -20,24 +25,58 @@ export default function Browse() {
   const [revision, setRevision] = useState(0)
   const restoreFocus = useRef(false)
   const focusTarget = useRef(null)
+  const resultsHeading = useRef(null)
+  const focusResults = useRef(false)
 
   useEffect(() => {
     let current = true
     const timer = setTimeout(() => {
-      getCards(term, topic).then(
-        (data) => { if (current) { setCards(data); setListError(''); setLoading(false) } },
-        (error) => { if (current) { setListError(error.message); setLoading(false) } },
+      getCards(term, topic, PAGE_SIZE, offset).then(
+        (data) => {
+          if (!current) return
+          const legacy = Array.isArray(data)
+          const pageCards = legacy ? data : data.cards
+          if (offset > 0 && (legacy || !pageCards.length)) {
+            setOffset(legacy ? 0 : Math.max(0, offset - PAGE_SIZE))
+            return
+          }
+          setCards(pageCards)
+          setHasMore(!legacy && data.has_more)
+          setLegacyLimit(legacy && data.length === 200)
+          setListError('')
+          setLoading(false)
+        },
+        (error) => {
+          if (!current) return
+          setCards([])
+          setHasMore(false)
+          setLegacyLimit(false)
+          setListError(error.message)
+          setLoading(false)
+        },
       )
     }, 200)
     return () => { current = false; clearTimeout(timer) }
-  }, [term, topic, revision])
+  }, [term, topic, offset, revision])
 
   useEffect(() => {
     if (!editing && !loading && restoreFocus.current) {
-      focusTarget.current?.focus()
+      const target = focusTarget.current ?? resultsHeading.current
+      target?.focus()
       restoreFocus.current = false
     }
+    if (!loading && focusResults.current) {
+      resultsHeading.current?.focus()
+      focusResults.current = false
+    }
   }, [editing, loading])
+
+  function changePage(next) {
+    focusResults.current = true
+    setOpen(null)
+    setLoading(true)
+    setOffset(next)
+  }
 
   function reload() {
     setLoading(true)
@@ -97,13 +136,26 @@ export default function Browse() {
     <>
       <label className="field browse-search">Search cards
         <input type="search" autoComplete="off" value={term}
-          onChange={(event) => { setLoading(true); setTerm(event.target.value) }} />
+          onChange={(event) => {
+            setLoading(true)
+            setOpen(null)
+            setOffset(0)
+            setTerm(event.target.value)
+          }} />
       </label>
       <TopicPicker value={topic} onChange={(value) => {
-        if (value !== topic) { setLoading(true); setTopic(value) }
+        if (value === topic) return
+        setLoading(true)
+        setOpen(null)
+        setOffset(0)
+        setTopic(value)
       }} />
+      <p className="browse-results supporting-text" role="status" ref={resultsHeading} tabIndex={-1}>
+        {!loading && cards.length > 0 && `Showing cards ${offset + 1}–${offset + cards.length}`}
+        {!loading && legacyLimit && ' · The server currently returns up to 200 cards. Search or filter by topic to narrow results.'}
+      </p>
       <PageState loading={loading} error={!loading && listError} onRetry={reload}
-        empty={!loading && cards.length === 0 ? 'No cards found.' : null} />
+        empty={!loading && !listError && cards.length === 0 ? 'No cards found.' : null} />
       {!loading && cards.map((card) => {
         const expanded = open === card.id
         const images = cardImages(card)
@@ -130,6 +182,14 @@ export default function Browse() {
           </article>
         )
       })}
+      {!loading && !listError && (offset > 0 || hasMore) &&
+        <div role="group" aria-label="Card results pages" className="browse-pagination">
+          <button type="button" className="btn-secondary" disabled={offset === 0}
+            onClick={() => changePage(offset - PAGE_SIZE)}>Previous</button>
+          <span>Page {offset / PAGE_SIZE + 1}</span>
+          <button type="button" className="btn-secondary" disabled={!hasMore}
+            onClick={() => changePage(offset + PAGE_SIZE)}>Next</button>
+        </div>}
     </>
   )
 }

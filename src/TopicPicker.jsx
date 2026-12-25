@@ -13,7 +13,10 @@ export default function TopicPicker({ value, onChange, count = 'total' }) {
           <button type="button" className="btn-compact" aria-pressed={value === ''} onClick={() => onChange('')}>All</button>
           {topics.map((topic) => (
             <button type="button" className="btn-compact" key={topic.topic} aria-pressed={value === topic.topic}
-              onClick={() => onChange(topic.topic)}>{topic.topic} ({topic[count]})</button>
+              disabled={count === 'due' && topic.due === 0 && value !== topic.topic}
+              onClick={() => onChange(topic.topic)}>
+              {topic.topic} ({count === 'due' && topic.due === 0 ? 'none due' : topic[count]})
+            </button>
           ))}
         </div>
       )}
